@@ -18,6 +18,7 @@ import argparse, csv, datetime, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import alerts  # reuse price history, .env loader and Telegram sender
+import decision  # 70% hardened rules + 30% council blend
 
 LIMITS = dict(
     sleeve_cap_inr=235000,       # owner decision 2026-12-06: up to 50% of INR 4.7 lakh in Indian stocks
@@ -140,6 +141,20 @@ def run(a):
     out = []
     for o in f["orders"]:
         last = alerts.history(o["sym"] + ".NS", "5d")[-1][1]
+        blend = ""
+        if o.get("side") == "BUY" and not o.get("qty") is None:
+            cs = o.get("council_score")
+            if not isinstance(cs, (int, float)) or not 0 <= cs <= 10:
+                res = "REJECTED: every BUY needs council_score between 0 and 10 from the market-council verdict"
+                log([datetime.datetime.now().isoformat(timespec="seconds"), o.get("sym"), o.get("side"), o.get("qty"), o.get("limit"), res, o.get("thesis", "")])
+                out.append(f"{o.get('sym')}: {res}"); continue
+            d = decision.decide(o["sym"], cs, (o["limit"] - o.get("stop", 0)) / o["limit"] * 100)
+            blend = f" [rules {d['rules']} x70% + council {cs} x30% = {d['final']}; {d['verdict']}]"
+            o = dict(o, qty=int(o["qty"] * d["size"]))
+            if o["qty"] <= 0:
+                res = "REJECTED:" + blend
+                log([datetime.datetime.now().isoformat(timespec="seconds"), o.get("sym"), o.get("side"), 0, o.get("limit"), res, o.get("thesis", "")])
+                out.append(f"{o.get('sym')}: {res}"); continue
         bad = check(o, lim, last, broker.held(o["sym"]), broker.exposure(), broker.s["orders_today"].get(TODAY, 0))
         if bad:
             res = "REJECTED: " + "; ".join(bad)
@@ -148,7 +163,7 @@ def run(a):
             if a.live:
                 broker.s["orders_today"][TODAY] = broker.s["orders_today"].get(TODAY, 0) + 1
         log([datetime.datetime.now().isoformat(timespec="seconds"), o.get("sym"), o.get("side"), o.get("qty"), o.get("limit"), res, o.get("thesis", "")])
-        out.append(f"{o.get('sym')}: {res}")
+        out.append(f"{o.get('sym')}: {res}{blend}")
     broker.save()
     msg = "Executor run (" + ("LIVE" if a.live else "paper") + ")\n" + "\n".join(out)
     print(msg)

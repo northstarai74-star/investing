@@ -17,10 +17,13 @@ The code has no opinions. Decisions come from research plus a council discussion
   "status": "council_approved",
   "council_verdict": "knowledge-base/08-council-verdict-allocation.md",
   "orders": [
-    {"sym": "EXAMPLE", "side": "BUY", "qty": 10, "limit": 100.0, "stop": 92.0, "target": 115.0, "thesis": "one line"}
+    {"sym": "EXAMPLE", "side": "BUY", "qty": 10, "limit": 100.0, "stop": 92.0, "target": 115.0, "council_score": 7.5, "thesis": "one line"}
   ]
 }
 ```
+
+## How the decision is blended (decision.py)
+Each BUY carries a `council_score` (0 to 10) from the market-council verdict. The executor computes a rules score (0 to 100) from price data: trend, breakout, momentum, relative strength versus the Nifty and stop sanity. Final = 70% rules + 30% council (council score x10). Final 70 or more: full size. 55 to 69: half size. Under 55: skip. A rules score under 50 is skipped whatever the council says. The council can only nudge: it cannot override any hard gate below.
 
 ## Hard gates enforced in code (executor.py)
 - Orders file must be dated today, council-approved, and point at an existing verdict file.
