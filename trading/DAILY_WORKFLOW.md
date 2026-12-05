@@ -35,3 +35,6 @@ The code has no opinions. Decisions come from research plus a council discussion
 - Check your broker's API terms and SEBI's rules for retail algorithmic trading (broker approval, order-rate and IP rules).
 - Keep API keys only in `trading/.env`. Never paste them into chat or commit them.
 - Evidence so far: the trading rules did not beat holding. Treat this as a discipline tool, not a profit engine, until a 12-month paper record says otherwise.
+
+## Live dashboard
+`python trading/build_dashboard.py` writes `trading/dashboard_live.html` (gitignored: it shows your holdings). Open it in a browser and leave it open; it reloads every 5 minutes. Schedule the script with Task Scheduler (for example every 30 minutes on market days) so it stays current. It shows value, return versus the Nifty, allocation against the 85/10/5 targets, alerts, holdings, the paper sleeve and headlines. Give each holding a `"bucket"` of `core`, `gold` or `sleeve` in `portfolio.json`; stock rules (concentration, trailing stop) apply only to sleeve holdings.

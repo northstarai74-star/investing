@@ -70,11 +70,12 @@ def build(pf):
             alerts.append(f"STOP HIT {h['sym']}: {px:,.2f} <= stop {h['stop']:,.2f}. Review and decide. You place any order.")
         if h.get("target") and px >= h["target"]:
             alerts.append(f"TARGET REACHED {h['sym']}: {px:,.2f} >= {h['target']:,.2f}. Consider booking part or all.")
-        if peak >= h["avg"] * (1 + trail_act / 100):
+        single = h.get("bucket") not in ("core", "gold")  # index and gold funds are exempt from stock rules
+        if single and peak >= h["avg"] * (1 + trail_act / 100):
             ts = peak * (1 - trail / 100)
             if ts > (h.get("stop") or 0):
                 alerts.append(f"RAISE STOP {h['sym']}: peak {peak:,.2f}, trailing level {ts:,.2f} (now {h.get('stop') or 'none'}).")
-        if w > max_pos:
+        if single and w > max_pos:
             alerts.append(f"CONCENTRATION {h['sym']} is {w:.0f}% of portfolio (cap {max_pos}%).")
     cash_pct = pf["cash"] / value * 100
     if cash_pct < min_cash:

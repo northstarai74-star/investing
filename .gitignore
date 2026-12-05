@@ -9,3 +9,4 @@ trading/state/
 trading/journal.csv
 trading/KILL
 trading/orders/
+trading/dashboard_live.html
