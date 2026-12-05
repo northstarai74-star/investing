@@ -3,3 +3,5 @@ council/roast-room/
 node_modules/
 trading/data/
 __pycache__/
+trading/.env
+trading/portfolio.json
