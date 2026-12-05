@@ -1,3 +1,5 @@
 council/roast-room/
 .env
 node_modules/
+trading/data/
+__pycache__/
