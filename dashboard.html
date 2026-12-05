@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Portfolio Dashboard</title>
+<style>
+:root{--bg:#0f1419;--card:#18202a;--line:#2a3542;--tx:#e6edf3;--mut:#8b98a5;--ok:#3fb68b;--bad:#e5645d;--warn:#e3b341;--acc:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,Segoe UI,sans-serif;padding:20px;max-width:1200px;margin:auto}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--mut);margin-bottom:16px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.two{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.kpi .l{color:var(--mut);font-size:12px} .kpi .v{font-size:22px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+th{color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right}
+input,select,textarea{background:#0f1419;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;width:100%}
+td input{min-width:60px}
+button{background:var(--acc);color:#04121f;border:0;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--mut);border:1px solid var(--line)}
+button.x{background:transparent;color:var(--bad);padding:2px 6px}
+.pos{color:var(--ok)} .neg{color:var(--bad)} .warn{color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px;flex:1;min-width:110px}
+.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:#0f1419;margin:8px 0}
+.bar div{height:100%}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.note{color:var(--mut);font-size:12px;margin-top:8px}
+.banner{border:1px solid var(--warn);background:#2a2414;color:#f0d98a;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+.alert{padding:6px 10px;border-radius:6px;margin:4px 0;background:#2a1a1a;border:1px solid #5a2a2a}
+.alert.ok{background:#14261f;border-color:#24503f}
+</style>
+</head>
+<body>
+<h1>Family Portfolio Dashboard</h1>
+<div class="sub">Tracking &amp; decision log. Prices are entered manually (no live feed). Data is saved in this browser only &mdash; use Export to back up.</div>
+<div class="banner"><b>Compliance reminder:</b> taking a profit share on others' money needs SEBI registration. Keep this as a free, owner-executes tracking tool. See knowledge-base/01-compliance.md.</div>
+
+<div class="grid kpis" id="kpis"></div>
+
+<div class="card">
+  <h2>Settings &amp; guardrails</h2>
+  <div class="row">
+    <label>Cash (₹)<input type="number" id="cash"></label>
+    <label>Max position %<input type="number" id="maxPos"></label>
+    <label>Min cash %<input type="number" id="minCash"></label>
+    <label>Review trigger (drop % vs cost)<input type="number" id="revDrop"></label>
+    <label>Portfolio peak (₹, for drawdown)<input type="number" id="peak"></label>
+    <label>Target Core %<input type="number" id="tCore"></label>
+    <label>Target Tactical %<input type="number" id="tTac"></label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Guardrail check</h2>
+  <div id="alerts"></div>
+</div>
+
+<div class="card">
+  <h2>Holdings</h2>
+  <table id="hold"><thead><tr>
+    <th>Symbol</th><th>Bucket</th><th class="n">Qty</th><th class="n">Avg cost</th><th class="n">CMP</th>
+    <th class="n">Value</th><th class="n">P&amp;L</th><th class="n">P&amp;L %</th><th class="n">Weight</th><th></th>
+  </tr></thead><tbody></tbody></table>
+  <div class="row" style="margin-top:10px"><button id="addH">+ Add holding</button></div>
+  <div class="note">SBI default CMP is a placeholder (~₹5L ÷ 420). Enter the real price and your real average cost.</div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h2>Allocation</h2>
+    <div class="bar" id="allocBar"></div>
+    <div class="leg" id="allocLeg"></div>
+    <div id="bucketTbl" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Funding the Claude subscription</h2>
+    <div class="row">
+      <label>Monthly plan cost (₹)<input type="number" id="planCost"></label>
+      <label>Expected annual return %<input type="number" id="expRet"></label>
+    </div>
+    <div id="econ" style="margin-top:10px"></div>
+    <div class="note">Illustrative only. Returns are not guaranteed; don't tie a fixed bill to monthly profit.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Trade journal <span class="note">(log the thesis before the trade)</span></h2>
+  <div class="row">
+    <label>Date<input type="date" id="jDate"></label>
+    <label>Symbol<input id="jSym"></label>
+    <label>Side<select id="jSide"><option>BUY</option><option>SELL</option></select></label>
+    <label>Qty<input type="number" id="jQty"></label>
+    <label>Price<input type="number" id="jPx"></label>
+    <label style="flex:3">Thesis / exit plan / who decided<input id="jTxt"></label>
+    <button id="jAdd">Add</button>
+  </div>
+  <table id="journal" style="margin-top:10px"><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th class="n">Qty</th><th class="n">Price</th><th>Thesis</th><th></th></tr></thead><tbody></tbody></table>
+</div>
+
+<div class="card">
+  <h2>News &amp; thesis log</h2>
+  <div class="row">
+    <label>Date<input type="date" id="nDate"></label>
+    <label>Symbol<input id="nSym"></label>
+    <label>Impact<select id="nImp"><option>+</option><option>neutral</option><option>−</option></select></label>
+    <label style="flex:4">Headline &amp; what it changes<input id="nTxt"></label>
+    <button id="nAdd">Add</button>
+  </div>
+  <table id="news" style="margin-top:10px"><thead><tr><th>Date</th><th>Symbol</th><th>Impact</th><th>Note</th><th></th></tr></thead><tbody></tbody></table>
+</div>
+
+<div class="card">
+  <h2>Watchlist</h2>
+  <div class="row">
+    <label>Symbol<input id="wSym"></label>
+    <label style="flex:4">Why / catalyst / what proves me wrong<input id="wTxt"></label>
+    <button id="wAdd">Add</button>
+  </div>
+  <table id="watch" style="margin-top:10px"><thead><tr><th>Symbol</th><th>Thesis</th><th></th></tr></thead><tbody></tbody></table>
+</div>
+
+<div class="card">
+  <h2>Data</h2>
+  <div class="row" style="align-items:center">
+    <button class="g" id="exp">Export JSON</button>
+    <button class="g" id="imp">Import JSON</button>
+    <input type="file" id="file" accept=".json" style="display:none">
+    <button class="g" id="rst">Reset</button>
+  </div>
+</div>
+
+<script>
+const KEY='familyPortfolioV1';
+const def=()=>({cash:0,maxPos:20,minCash:10,revDrop:10,peak:0,tCore:55,tTac:25,planCost:2000,expRet:12,
+  holdings:[{sym:'SBIN',bucket:'Core',qty:420,cost:0,cmp:1190}],journal:[],news:[],watch:[]});
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||def();
+const $=id=>document.getElementById(id);
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));render()};
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const cls=n=>n>0?'pos':n<0?'neg':'';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>parseFloat(v)||0;
+
+const settingIds=['cash','maxPos','minCash','revDrop','peak','tCore','tTac','planCost','expRet'];
+settingIds.forEach(k=>{$(k).addEventListener('change',e=>{S[k]=num(e.target.value);save()})});
+
+function render(){
+  settingIds.forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]});
+  const H=S.holdings.map(h=>({...h,val:h.qty*h.cmp,inv:h.qty*h.cost}));
+  const stock=H.reduce((a,h)=>a+h.val,0), total=stock+S.cash;
+  const inv=H.reduce((a,h)=>a+h.inv,0);
+  const pl=H.reduce((a,h)=>a+(h.cost?h.val-h.inv:0),0);
+  const plBase=H.reduce((a,h)=>a+(h.cost?h.inv:0),0);
+  const peak=Math.max(S.peak,total);
+  const dd=peak?(total-peak)/peak*100:0;
+  $('kpis').innerHTML=[
+    ['Total value',inr(total),''],
+    ['Invested in stocks',inr(stock),''],
+    ['Cash',inr(S.cash)+' ('+(total?(S.cash/total*100).toFixed(1):0)+'%)',''],
+    ['Unrealized P&L (where cost set)',inr(pl)+(plBase?' ('+(pl/plBase*100).toFixed(1)+'%)':''),cls(pl)],
+    ['Drawdown from peak',dd.toFixed(1)+'%',cls(dd)]
+  ].map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v ${k[2]}">${k[1]}</div></div>`).join('');
+
+  // holdings
+  const tb=$('hold').querySelector('tbody');
+  tb.innerHTML=S.holdings.map((h,i)=>{
+    const v=h.qty*h.cmp, p=h.cost?v-h.qty*h.cost:null, w=total?v/total*100:0;
+    return `<tr>
+      <td><input value="${esc(h.sym)}" data-i="${i}" data-f="sym"></td>
+      <td><select data-i="${i}" data-f="bucket">${['Core','Tactical'].map(b=>`<option ${b==h.bucket?'selected':''}>${b}</option>`).join('')}</select></td>
+      <td class="n"><input type="number" value="${h.qty}" data-i="${i}" data-f="qty"></td>
+      <td class="n"><input type="number" value="${h.cost||''}" placeholder="?" data-i="${i}" data-f="cost"></td>
+      <td class="n"><input type="number" value="${h.cmp}" data-i="${i}" data-f="cmp"></td>
+      <td class="n">${inr(v)}</td>
+      <td class="n ${cls(p)}">${p===null?'–':inr(p)}</td>
+      <td class="n ${cls(p)}">${p===null?'–':(p/(h.qty*h.cost)*100).toFixed(1)+'%'}</td>
+      <td class="n ${w>S.maxPos?'neg':''}">${w.toFixed(1)}%</td>
+      <td><button class="x" data-del="${i}">✕</button></td></tr>`}).join('');
+  tb.querySelectorAll('input,select').forEach(el=>el.addEventListener('change',e=>{
+    const {i,f}=e.target.dataset; S.holdings[i][f]=(f==='sym'||f==='bucket')?e.target.value:num(e.target.value); save()}));
+  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.holdings.splice(b.dataset.del,1);save()});
+
+  // alerts
+  const A=[];
+  H.forEach(h=>{
+    const w=total?h.val/total*100:0;
+    if(w>S.maxPos)A.push(`${esc(h.sym)} is ${w.toFixed(1)}% of portfolio (cap ${S.maxPos}%). Plan a gradual, tax-aware glide path.`);
+    if(h.cost&&h.cmp<=h.cost*(1-S.revDrop/100))A.push(`${esc(h.sym)} is ${((h.cmp/h.cost-1)*100).toFixed(1)}% vs cost: written review required.`);
+  });
+  const cp=total?S.cash/total*100:0;
+  if(cp<S.minCash)A.push(`Cash is ${cp.toFixed(1)}% (floor ${S.minCash}%).`);
+  if(dd<=-15)A.push(`Drawdown ${dd.toFixed(1)}%: pause new buys and convene the council.`);
+  if(H.some(h=>!h.cost))A.push('Some holdings have no average cost: P&amp;L and tax can\'t be computed.');
+  $('alerts').innerHTML=A.length?A.map(a=>`<div class="alert">${a}</div>`).join(''):'<div class="alert ok">All guardrails OK.</div>';
+
+  // allocation
+  const colors=['#58a6ff','#3fb68b','#e3b341','#bc8cff','#e5645d','#79c0ff','#d29922','#56d364','#ff7b72','#a5d6ff'];
+  const parts=H.map((h,i)=>({n:h.sym,v:h.val,c:colors[i%colors.length]})).concat([{n:'Cash',v:S.cash,c:'#6e7681'}]);
+  $('allocBar').innerHTML=parts.filter(p=>p.v>0).map(p=>`<div title="${esc(p.n)}" style="width:${total?p.v/total*100:0}%;background:${p.c}"></div>`).join('');
+  $('allocLeg').innerHTML=parts.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.n)} ${total?(p.v/total*100).toFixed(1):0}%</span>`).join('');
+  const bk=b=>H.filter(h=>h.bucket===b).reduce((a,h)=>a+h.val,0);
+  const tCash=Math.max(0,100-S.tCore-S.tTac);
+  $('bucketTbl').innerHTML=`<table><tr><th>Bucket</th><th class="n">Now</th><th class="n">Target</th></tr>
+   <tr><td>Core</td><td class="n">${total?(bk('Core')/total*100).toFixed(1):0}%</td><td class="n">${S.tCore}%</td></tr>
+   <tr><td>Tactical</td><td class="n">${total?(bk('Tactical')/total*100).toFixed(1):0}%</td><td class="n">${S.tTac}%</td></tr>
+   <tr><td>Cash</td><td class="n">${cp.toFixed(1)}%</td><td class="n">${tCash}%</td></tr></table>`;
+
+  // economics
+  const yr=S.planCost*12, base=total||1;
+  const needPct=yr/base*100, exp=base*S.expRet/100;
+  $('econ').innerHTML=`<table>
+   <tr><td>Annual plan cost</td><td class="n">${inr(yr)}</td></tr>
+   <tr><td>Return needed just to cover it</td><td class="n">${needPct.toFixed(1)}%</td></tr>
+   <tr><td>Expected gain at ${S.expRet}%/yr</td><td class="n">${inr(exp)}</td></tr>
+   <tr><td>Expected gain after covering plan</td><td class="n ${cls(exp-yr)}">${inr(exp-yr)}</td></tr>
+   <tr><td>Rough STCG tax if all gains short-term (20%)</td><td class="n">${inr(Math.max(0,exp)*0.2)}</td></tr></table>`;
+
+  // lists
+  const list=(id,arr,cells,key)=>{
+    const t=$(id).querySelector('tbody');
+    t.innerHTML=arr.map((x,i)=>'<tr>'+cells(x)+`<td><button class="x" data-d="${key}:${i}">✕</button></td></tr>`).join('');
+    t.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.d.split(':');S[k].splice(i,1);save()});
+  };
+  list('journal',S.journal,x=>`<td>${x.d}</td><td>${esc(x.s)}</td><td>${x.side}</td><td class="n">${x.q}</td><td class="n">${x.p}</td><td>${esc(x.t)}</td>`,'journal');
+  list('news',S.news,x=>`<td>${x.d}</td><td>${esc(x.s)}</td><td>${esc(x.i)}</td><td>${esc(x.t)}</td>`,'news');
+  list('watch',S.watch,x=>`<td>${esc(x.s)}</td><td>${esc(x.t)}</td>`,'watch');
+}
+
+const today=new Date().toISOString().slice(0,10);
+['jDate','nDate'].forEach(i=>$(i).value=today);
+$('addH').onclick=()=>{S.holdings.push({sym:'NEW',bucket:'Tactical',qty:0,cost:0,cmp:0});save()};
+$('jAdd').onclick=()=>{if(!$('jSym').value)return;S.journal.unshift({d:$('jDate').value,s:$('jSym').value,side:$('jSide').value,q:num($('jQty').value),p:num($('jPx').value),t:$('jTxt').value});['jSym','jQty','jPx','jTxt'].forEach(i=>$(i).value='');save()};
+$('nAdd').onclick=()=>{if(!$('nTxt').value)return;S.news.unshift({d:$('nDate').value,s:$('nSym').value,i:$('nImp').value,t:$('nTxt').value});$('nTxt').value='';save()};
+$('wAdd').onclick=()=>{if(!$('wSym').value)return;S.watch.unshift({s:$('wSym').value,t:$('wTxt').value});$('wSym').value=$('wTxt').value='';save()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='portfolio-'+today+'.json';a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{S=Object.assign(def(),JSON.parse(t));save()}catch(_){alert('Invalid file')}})};
+$('rst').onclick=()=>{if(confirm('Erase all dashboard data in this browser?')){S=def();save()}};
+render();
+</script>
+</body>
+</html>
