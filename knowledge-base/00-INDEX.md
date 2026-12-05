@@ -10,6 +10,7 @@ Goal: grow ~₹5–6 lakh (incl. 420 SBI shares) slowly through diversified, med
 | 04-budget-and-costs.md | Fees, taxes, and how to fund the Claude subscription |
 | 05-news-and-research-process.md | Weekly routine for reading news and logging theses |
 | 06-council-slot.md | Roast Room council: how to run it, seat fit, session-1 brief |
+| 07-council-verdict-scope.md | Council verdict (2026-12-05): scope of investing relatives' money |
 
 Dashboard: `../dashboard.html` (open in a browser; data stays in your browser's localStorage; use Export to back up).
 
