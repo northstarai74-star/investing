@@ -157,7 +157,11 @@ def run(a):
 
 def monitor(a):
     alerts.env()
-    b = Paper(os.path.join(HERE, "state", "paper.json"))
+    sp = os.path.join(HERE, "state", "paper.json")
+    if not os.path.exists(sp):
+        print("No paper account yet (no orders have been run). Nothing to monitor.")
+        return
+    b = Paper(sp)
     out = []
     for sym, p in list(b.s["positions"].items()):
         px = alerts.history(sym + ".NS", "5d")[-1][1]
