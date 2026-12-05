@@ -25,7 +25,7 @@ The code has no opinions. Decisions come from research plus a council discussion
 ## Hard gates enforced in code (executor.py)
 - Orders file must be dated today, council-approved, and point at an existing verdict file.
 - Every BUY needs a stop below the limit and a target above it.
-- Total live stock exposure cannot exceed the sleeve cap (INR 23,500, from the council verdict).
+- Total live stock exposure cannot exceed the stock budget cap (INR 2,35,000 = 50% of capital, owner decision 2026-12-06; the council had advised INR 23,500).
 - Limit price within 1% of the last close; max 3 orders a day; no shorting; delivery only.
 - Live trading is refused before 2027-03-05 (three months of paper first) and needs you to type EXECUTE.
 - Creating an empty file `trading/KILL` stops everything.

@@ -3,7 +3,21 @@
   "start_date": "2026-12-07",
   "benchmark": "^NSEI",
   "cash": 470000,
-  "rules": {"max_pos_pct": 20, "min_cash_pct": 10, "trail_activate_pct": 8, "trail_pct": 12},
-  "targets": {"core": 85, "gold": 10, "sleeve": 5},
+  "rules": {
+    "max_pos_pct": 15,
+    "min_cash_pct": 50,
+    "trail_activate_pct": 8,
+    "trail_pct": 8,
+    "risk_per_trade_pct": 1,
+    "stop_pct": 8,
+    "target_pct": 15,
+    "max_positions": 4,
+    "market": "India (NSE) only"
+  },
+  "targets": {
+    "core": 0,
+    "gold": 0,
+    "sleeve": 50
+  },
   "holdings": []
 }

@@ -166,17 +166,17 @@ def main():
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=5, minutes=30)
     is_open = now.weekday() < 5 and datetime.time(9, 15) <= now.time() <= datetime.time(15, 30)
     mkt = f'<span class="pill {"open" if is_open else "shut"}">NSE {"open" if is_open else "closed"} · {now:%H:%M} IST</span>'
-    plan = pf.get("plan", {"months": 6, "index": 66600, "gold": 7800})
-    per, months = plan["index"] + plan["gold"], plan["months"]
-    inv = sum(r["h"]["qty"] * r["h"]["avg"] for r in rows if r["h"].get("bucket") in ("core", "gold"))
-    done = min(months, int(inv // per)) if per else 0
-    dots = "".join(f'<i class="{"on" if i < done else "cur" if i == done else ""}"></i>' for i in range(months))
+    budget = pf.get("rules", {}).get("stock_budget_inr", round(pf["start_capital"] * targets.get("sleeve", 0) / 100))
+    used = sum(r["v"] for r in rows if r["h"].get("bucket", "sleeve") not in ("core", "gold"))
+    npos = sum(1 for r in rows if r["h"].get("bucket", "sleeve") not in ("core", "gold"))
+    maxpos = pf.get("rules", {}).get("max_positions", 4)
     live_from = datetime.date.fromisoformat(alerts_limit())
     days_live = (live_from - datetime.date.today()).days
     live_txt = f"Live orders unlock in {days_live} days ({live_from})" if days_live > 0 else "Paper period over: live allowed if you choose"
-    plan_card = (f'<div class="card"><h2>Monthly plan</h2><div class="big">{done} of {months} tranches</div>'
-                 f'<div class="dots">{dots}</div><div class="mut">{inr(inv)} invested of {inr(per * months)} · {inr(plan["index"])} index + {inr(plan["gold"])} gold a month</div></div>')
-    safe_card = (f'<div class="card"><h2>Safety</h2><div class="big">Paper first</div><div class="mut" style="margin-top:6px">{live_txt}.<br>Sleeve cap INR 23,500 · max 3 orders a day · KILL file '
+    plan_card = (f'<div class="card"><h2>Stock budget</h2><div class="big">{inr(used)} of {inr(budget)}</div>'
+                 f'<div class="bar" style="margin:10px 0"><i style="width:{min(100, used / budget * 100) if budget else 0:.1f}%"></i></div>'
+                 f'<div class="mut">{npos} of {maxpos} positions · every buy needs a stop and a target</div></div>')
+    safe_card = (f'<div class="card"><h2>Safety</h2><div class="big">Paper first</div><div class="mut" style="margin-top:6px">{live_txt}.<br>Stock budget cap INR 2,35,000 · max 3 orders a day · KILL file '
                  f'{"<b class=neg>PRESENT, trading stopped</b>" if os.path.exists(os.path.join(HERE, "KILL")) else "absent"}</div></div>')
     colors = [("core", "var(--acc)"), ("gold", "var(--c2)"), ("sleeve", "var(--c3)")]
     stack = "".join(f'<i style="width:{buckets[k]/value*100:.2f}%;background:{c}"></i>' for k, c in colors) + f'<i style="width:{cash_pct:.2f}%;background:var(--line)"></i>'

@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 import alerts  # reuse price history, .env loader and Telegram sender
 
 LIMITS = dict(
-    sleeve_cap_inr=23500,        # council verdict: max live stock exposure
+    sleeve_cap_inr=235000,       # owner decision 2026-12-06: up to 50% of INR 4.7 lakh in Indian stocks
     max_orders_per_day=3,
     max_limit_deviation_pct=1.0,  # limit price must be within this of the last close
     live_allowed_from="2027-03-05",  # council: 3 months of paper first

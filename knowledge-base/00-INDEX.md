@@ -13,6 +13,7 @@ Goal: grow ~₹5–6 lakh (incl. 420 SBI shares) slowly through diversified, med
 | 07-council-verdict-scope.md | Council verdict (2026-12-05): scope of investing relatives' money |
 | 08-council-verdict-allocation.md | Council verdict (2026-12-05): how to split Rs 4.7 lakh |
 | 09-council-verdict-first-tranche.md | Council verdict (2026-12-06): first monthly tranche |
+| 10-owner-decision-stock-strategy.md | Owner decision (2026-12-06): individual Indian stocks, no SIPs, 50% budget |
 
 Dashboard: `../dashboard.html` (open in a browser; data stays in your browser's localStorage; use Export to back up).
 
