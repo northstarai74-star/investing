@@ -117,7 +117,12 @@ if __name__ == "__main__":
     ap.add_argument("--send", action="store_true")
     a = ap.parse_args()
     env()
+    sample = not os.path.exists(a.portfolio)
+    if sample:
+        a.portfolio = os.path.join(HERE, "portfolio.example.json")
     msg = build(json.load(open(a.portfolio, encoding="utf8")))
+    if sample:
+        msg = "SAMPLE DATA: create trading/portfolio.json for your real holdings.\n\n" + msg
     print(msg)
     if a.send:
         send(msg)
