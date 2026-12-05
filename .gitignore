@@ -5,3 +5,7 @@ trading/data/
 __pycache__/
 trading/.env
 trading/portfolio.json
+trading/state/
+trading/journal.csv
+trading/KILL
+trading/orders/

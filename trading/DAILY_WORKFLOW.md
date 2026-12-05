@@ -1,0 +1,37 @@
+# Daily workflow: research, council, executor
+
+The code has no opinions. Decisions come from research plus a council discussion. The executor only carries out what was approved, inside hard limits.
+
+1. Research (Claude, each morning). Ask Claude for a brief on your holdings and watchlist: prices, results dates, regulatory news, valuation notes. Headlines are unverified; read the sources.
+2. Proposal. Claude drafts `trading/orders/YYYY-MM-DD.json` with `"status": "proposed"` and, for each order, a thesis, a limit price, a stop and a target.
+3. Council. Run `/roast-room --quick` on the proposal (seats: Buffett, Bezos, Naval, Musk). Save the verdict. The council can veto or resize any order.
+4. Approval. Only orders the council passed go in the final file, with `"status": "council_approved"` and `"council_verdict"` pointing at the verdict file. You set the status yourself after reading the verdict. That is your human gate.
+5. Execute (you). `python trading/executor.py run --orders trading/orders/YYYY-MM-DD.json` (paper by default).
+6. Monitor. `python trading/executor.py monitor --notify` each trading day closes paper positions at stop or target and messages Telegram. Live stops are placed with the broker as GTT orders.
+7. Report. `python trading/alerts.py --send` for the daily portfolio report.
+
+## Orders file
+```json
+{
+  "date": "2026-12-07",
+  "status": "council_approved",
+  "council_verdict": "knowledge-base/08-council-verdict-allocation.md",
+  "orders": [
+    {"sym": "EXAMPLE", "side": "BUY", "qty": 10, "limit": 100.0, "stop": 92.0, "target": 115.0, "thesis": "one line"}
+  ]
+}
+```
+
+## Hard gates enforced in code (executor.py)
+- Orders file must be dated today, council-approved, and point at an existing verdict file.
+- Every BUY needs a stop below the limit and a target above it.
+- Total live stock exposure cannot exceed the sleeve cap (INR 23,500, from the council verdict).
+- Limit price within 1% of the last close; max 3 orders a day; no shorting; delivery only.
+- Live trading is refused before 2027-03-05 (three months of paper first) and needs you to type EXECUTE.
+- Creating an empty file `trading/KILL` stops everything.
+
+## Before any live trading
+- The live broker class is untested. Test with one share and check the stop GTT in your broker app.
+- Check your broker's API terms and SEBI's rules for retail algorithmic trading (broker approval, order-rate and IP rules).
+- Keep API keys only in `trading/.env`. Never paste them into chat or commit them.
+- Evidence so far: the trading rules did not beat holding. Treat this as a discipline tool, not a profit engine, until a 12-month paper record says otherwise.
